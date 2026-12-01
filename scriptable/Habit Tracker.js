@@ -67,12 +67,7 @@ async function edit(data) {
   alert.title = data.habit.name + " · " + data.today;
   const value = data.days[data.days.length - 1].value;
   if (data.habit.type === "boolean") {
-    alert.message = value == null ? "No entry recorded for today." : "Today's value is " + (value ? "Yes." : "No.");
-    alert.addAction("Yes");
-    alert.addAction("No");
-    alert.addCancelAction("Cancel");
-    const choice = await alert.presentAlert();
-    if (choice !== -1) await save(data.today, choice === 0 ? 1 : 0);
+    await save(data.today, value > 0 ? 0 : 1);
   } else {
     alert.message = "Today's total" + (data.habit.unit ? " (" + data.habit.unit + ")" : "");
     const field = alert.addTextField(data.habit.unit || "Value", String(currentValue(data)));
@@ -128,7 +123,8 @@ function render(data, stale) {
   const value = !recorded ? "Not recorded" : (data.habit.type === "boolean" ? (currentValue(data) ? "Yes" : "No") : currentValue(data) + (data.habit.unit ? " " + data.habit.unit : ""));
   widget.backgroundColor = Color.black();
   widget.setPadding(accessory ? 0 : 12, accessory ? 0 : 14, accessory ? 0 : 12, accessory ? 0 : 14);
-  widget.url = URLScheme.forRunningScript() + "&habit=" + habitId + "&action=edit&size=" + widgetFamily;
+  const launch = URLScheme.forRunningScript();
+  widget.url = launch + (launch.includes("?") ? "&" : "?") + "habit=" + encodeURIComponent(habitId) + "&action=edit&size=" + encodeURIComponent(widgetFamily);
   widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
 
   const title = widget.addText(small ? data.habit.name : data.habit.name + " · " + value);
@@ -149,13 +145,6 @@ function render(data, stale) {
   image.applyFittingContentMode();
   widget.addSpacer(accessory ? 2 : (small ? 6 : 8));
 
-  if (!accessory && data.habit.type === "boolean" && typeof widget.addToggle === "function" && !stale) {
-    widget.addToggle(small ? "Yes" : "Yes today", currentValue(data) > 0, { id: habitId + ":" + data.today });
-  } else {
-    const caption = widget.addText(stale ? "Offline · saved data" : (data.habit.type === "boolean" ? "Tap to update" : (small ? "Tap to enter total" : "Tap to enter today's total")));
-    caption.font = Font.systemFont(accessory ? 9 : 10);
-    caption.textColor = Color.gray();
-  }
   return widget;
 }
 
@@ -166,7 +155,6 @@ async function main() {
     if (config.runsInWidget) throw new Error("Run Habit Tracker in Scriptable once to set it up.");
     if (!await setup()) return;
   }
-  const action = args.widgetAction;
   if (!habitId && !config.runsInWidget) {
     const habits = await request("/api/habits");
     if (!habits.length) throw new Error("Create a habit on the management page first.");
@@ -191,12 +179,7 @@ async function main() {
     if (choice === -1) return;
     widgetFamily = choice === 0 ? "small" : "medium";
   }
-  if (action && action.id) {
-    const { data } = await history(false);
-    if (data.habit.type === "boolean" && action.id === habitId + ":" + data.today) {
-      await save(data.today, action.isOn ? 1 : 0);
-    }
-  } else if (editing) {
+  if (editing) {
     const { data } = await history(false);
     await edit(data);
   }
