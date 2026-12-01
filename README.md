@@ -174,9 +174,12 @@ unset htapi_token
    is centered horizontally and vertically in the space below the header. The
    leftmost week always starts on Monday with all seven days; the current week
    on the right ends at today. The shorter display does not remove older history.
-8. Tap the workout or stretching widget to switch today's value: No or an
-   unrecorded day becomes Yes; Yes becomes No. Scriptable opens, saves the value,
-   and shows an updated preview with the new header value. There is no toggle button.
+8. On supported iOS 17+ Scriptable versions, tap the centered workout or stretching
+   **title/value** to switch today's value inline without opening the app. No or an
+   unrecorded day becomes Yes; tap again after the redraw to switch Yes back to No.
+   The title is the control, with no visible button. Tapping the heatmap opens
+   Scriptable and switches the value there; this is also the fallback on versions
+   without stack actions. An offline header has no inline action.
 9. Tap the reading heatmap to open Scriptable's number-entry popup. Enter the
    **total pages read today**, then save. Entering 20 twice still means 20 pages.
 
@@ -200,11 +203,15 @@ Tapping opens the same editing flow and
 may require unlocking the phone.
 
 Widgets request a refresh every 30 minutes; iOS decides when to actually run them.
+Inline title actions save and redraw the widget, updating both the value and
+heatmap. Each action applies the displayed next value for today's server date;
+a stale action from yesterday only refreshes the display.
 Edits made in Scriptable may take until the next widget refresh to appear on the
 Home Screen, even though the updated preview is shown immediately after saving.
 Cached history can be shown offline, with **Offline** in the header; updates
 require connectivity.
-Input popups run inside Scriptable, not inside the widget itself.
+Reading's free-form number popup requires opening Scriptable; it cannot be
+entered inline in a widget. Input popups run inside Scriptable, not inside the widget itself.
 
 ## API
 
