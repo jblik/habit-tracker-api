@@ -179,11 +179,14 @@ unset htapi_token
    No or an unrecorded day becomes Yes; tap again after the redraw to switch
    Yes back to No. The content is the control, with no visible button or app-launch
    link. Versions without stack actions fall back to editing inside Scriptable.
-9. For the numeric habit with Widget ID `read`, tap the **title/value** to set
-   today's total to **15 pages inline** on supported Scriptable versions. Repeating
-   this sets the same total of 15. Tap anywhere else on the reading widget to open
-   Scriptable's number-entry popup, enter the **total pages read today**, and save.
-   Entering 20 twice still means 20 pages.
+9. For every numeric habit (`count`), tap the **title/value** to cycle inline
+   through **25%, 50%, 75%, 100%, then 0** of its configured target. A target of
+   100 pages gives **25 → 50 → 75 → 100 → 0**. Steps round to whole units;
+   duplicate rounded steps are skipped. An unrecorded day starts at the first
+   positive step. A manually entered value advances to the next higher step;
+   values at or above target wrap to zero. Tap anywhere else on the widget to
+   open Scriptable's number-entry popup, enter today's total, and save. Entering
+   20 twice still means 20. Newly created numeric habits use this automatically.
 
 Widget edits always use the server's current day. Historical editing is only
 available in the frontend or the daily-value API. Missing entries remain `null`,

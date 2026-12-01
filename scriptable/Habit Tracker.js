@@ -59,6 +59,14 @@ function currentValue(data) {
   return data.days[data.days.length - 1].value || 0;
 }
 
+function quickValues(data) {
+  return [0, 1, 2, 3, 4].map(step => Math.round(data.habit.target * step / 4));
+}
+
+function nextQuickValue(data) {
+  return quickValues(data).find(value => value > currentValue(data)) || 0;
+}
+
 async function save(date, value) {
   await request("/api/habits/" + habitId + "/days/" + date, { value });
 }
@@ -152,8 +160,9 @@ function render(data, stale) {
   title.minimumScaleFactor = 0.7;
   title.centerAlignText();
   header.addSpacer();
-  if (!accessory && habitId === "read" && data.habit.type === "count" && typeof header.setAction === "function") {
-    header.setAction("Set today's reading to 15 pages", { id: habitId + ":" + data.today + ":15" });
+  if (!accessory && data.habit.type === "count" && typeof header.setAction === "function") {
+    const next = nextQuickValue(data);
+    header.setAction("Set today's " + data.habit.name + " to " + next + (data.habit.unit ? " " + data.habit.unit : ""), { id: habitId + ":" + data.today + ":" + next });
   }
   content.addSpacer(accessory ? 2 : 5);
   content.addSpacer();
@@ -203,8 +212,9 @@ async function main() {
     const prefix = habitId + ":" + data.today + ":";
     if (data.habit.type === "boolean" && (action.id === prefix + "0" || action.id === prefix + "1")) {
       await save(data.today, action.id === prefix + "1" ? 1 : 0);
-    } else if (habitId === "read" && data.habit.type === "count" && action.id === prefix + "15") {
-      await save(data.today, 15);
+    } else if (data.habit.type === "count") {
+      const value = quickValues(data).find(value => action.id === prefix + value);
+      if (value !== undefined) await save(data.today, value);
     }
   } else if (editing) {
     const { data } = await history(false);
