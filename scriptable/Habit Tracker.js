@@ -27,12 +27,13 @@ async function setup() {
 async function request(path, body) {
   const req = new Request(Keychain.get(settings.url) + path);
   req.timeoutInterval = 15;
-  req.headers = { Authorization: "Bearer " + Keychain.get(settings.token) };
+  const headers = { Authorization: "Bearer " + Keychain.get(settings.token) };
   if (body !== undefined) {
     req.method = "PUT";
-    req.headers["Content-Type"] = "application/json";
+    headers["Content-Type"] = "application/json";
     req.body = JSON.stringify(body);
   }
+  req.headers = headers;
   const response = await req.loadString();
   if (req.response.statusCode < 200 || req.response.statusCode >= 300) {
     throw new Error("API returned " + req.response.statusCode + ". Check your address and token.");
@@ -131,12 +132,18 @@ function render(data, stale) {
   widget.url = launch + (launch.includes("?") ? "&" : "?") + "habit=" + encodeURIComponent(habitId) + "&action=edit&size=" + encodeURIComponent(widgetFamily);
   widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
 
-  const title = widget.addText(data.habit.name + " · " + value + (stale ? " · Offline" : ""));
+  const header = widget.addStack();
+  header.addSpacer();
+  const title = header.addText(data.habit.name + " · " + value + (stale ? " · Offline" : ""));
   title.font = Font.semiboldSystemFont(accessory ? 10 : 11);
   title.textColor = Color.white();
   title.lineLimit = 1;
   title.minimumScaleFactor = 0.7;
   title.centerAlignText();
+  header.addSpacer();
+  if (!accessory && !stale && data.habit.type === "boolean" && typeof header.setAction === "function") {
+    header.setAction("Toggle today's " + data.habit.name, { id: habitId + ":" + data.today + ":" + (currentValue(data) > 0 ? 0 : 1) });
+  }
   widget.addSpacer(accessory ? 2 : 5);
   widget.addSpacer();
   const image = widget.addImage(heatmap(data, accessory, small));
@@ -179,7 +186,14 @@ async function main() {
     if (choice === -1) return;
     widgetFamily = choice === 0 ? "small" : "medium";
   }
-  if (editing) {
+  const action = args.widgetAction;
+  if (action && action.id) {
+    const { data } = await history(false);
+    const prefix = habitId + ":" + data.today + ":";
+    if (data.habit.type === "boolean" && (action.id === prefix + "0" || action.id === prefix + "1")) {
+      await save(data.today, action.id === prefix + "1" ? 1 : 0);
+    }
+  } else if (editing) {
     const { data } = await history(false);
     await edit(data);
   }
