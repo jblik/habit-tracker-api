@@ -165,8 +165,9 @@ unset htapi_token
    **Edit → Add Widget → Scriptable**. Add a **small** or **medium** widget.
 6. Press and hold the widget and choose **Edit Widget**. Set **Script** to
    **Habit Tracker**, **When Interacting** to **Run Script**, and **Parameter** to
-   `workout` (the API habit ID).
-7. Repeat for two more widgets, using `stretch` and `read` as their parameters.
+   the exact **Widget ID** shown in the frontend (for example, `work-out`).
+7. Repeat for two more widgets, using each habit's ID (`stretch` and `read`
+   if you used those names with automatically generated IDs).
    Both sizes use the same script; it detects the size automatically. Small widgets
    show the latest 84 days in seven rows and up to 13 week columns; medium widgets
    show the latest 372 days.
