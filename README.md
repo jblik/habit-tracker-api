@@ -204,10 +204,12 @@ tap the widget area, and add Scriptable's **circular** (tiny) or **rectangular**
 (double-width) widget. Tap its configuration, select **Habit Tracker**, set the
 parameter to the habit's Widget ID, and choose **Run Script** for interaction if
 shown. The same script detects the Lock Screen size automatically: circular
-shows 7 week columns (up to 49 squares) and rectangular shows 16 (up to 112),
+shows 7 week columns (up to 49 squares) and rectangular shows 22 (up to 154),
 both with seven Monday-first rows. Lock Screen widgets show a small centered
 habit name above the centered heatmap, without the current value. The heatmap
-uses the remaining space with square cells; the current week ends at today.
+keeps every square inside the circular mask on tiny widgets and fills the width
+below the title on rectangular widgets. Cells stay square; the current week
+ends at today.
 You can preview both sizes by running the script manually.
 
 On supported iOS 17+ Scriptable versions, tapping **anywhere** on either Lock

@@ -96,7 +96,7 @@ async function edit(data) {
 function heatmap(data, accessory, small) {
   const ctx = new DrawContext();
   const cell = 24, gap = 5;
-  const columns = accessory ? (widgetFamily === "accessoryCircular" ? 7 : 16) : (small ? 8 : 18);
+  const columns = accessory ? (widgetFamily === "accessoryCircular" ? 7 : 22) : (small ? 8 : 18);
   const today = new Date(data.today + "T12:00:00Z");
   const todayRow = (today.getUTCDay() + 6) % 7;
   let first = Math.max(0, data.days.length - ((columns - 1) * 7 + todayRow + 1));
@@ -130,6 +130,25 @@ function heatmap(data, accessory, small) {
   return ctx.getImage();
 }
 
+function lockScreenHeatmap(data, circular, size) {
+  const ctx = new DrawContext();
+  const width = size.width * 72 / size.height;
+  ctx.size = new Size(width, 72);
+  ctx.opaque = false;
+  ctx.respectScreenScale = true;
+  ctx.setTextColor(Color.white());
+  ctx.setFont(Font.semiboldSystemFont(circular ? 9 : 10));
+  ctx.setTextAlignedCenter();
+  ctx.drawTextInRect(data.habit.name, new Rect(circular ? 12 : 6, circular ? 10 : 5, circular ? 48 : width - 12, 12));
+  const map = heatmap(data, true, false);
+  // The circular mask must contain both the title and every corner of the grid.
+  const scale = Math.min((circular ? 42 : width - 12) / map.size.width, (circular ? 42 : 46) / map.size.height);
+  const gridWidth = map.size.width * scale;
+  const gridHeight = map.size.height * scale;
+  ctx.drawImageInRect(map, new Rect((width - gridWidth) / 2, circular ? 23 : 20, gridWidth, gridHeight));
+  return ctx.getImage();
+}
+
 function render(data, stale) {
   const widget = new ListWidget();
   const accessory = widgetFamily.startsWith("accessory");
@@ -155,6 +174,20 @@ function render(data, stale) {
   }
   widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
 
+  if (accessory) {
+    const screen = Device.screenSize();
+    const width = Math.min(screen.width, screen.height);
+    const height = width >= 414 ? 76 : (width >= 375 ? 72 : 68);
+    const rectangularWidth = width >= 428 ? 172 : (width >= 390 ? 160 : (width >= 375 ? 157 : 153));
+    const size = new Size(circular ? height : rectangularWidth, circular || width !== 414 ? height : 72);
+    content.size = size;
+    const image = content.addImage(lockScreenHeatmap(data, circular, size));
+    image.imageSize = size;
+    image.resizable = true;
+    image.applyFittingContentMode();
+    return widget;
+  }
+
   {
     const header = content.addStack();
     header.addSpacer();
@@ -175,15 +208,6 @@ function render(data, stale) {
   const grid = content.addStack();
   grid.addSpacer();
   const image = grid.addImage(heatmap(data, accessory, small));
-  if (accessory) {
-    const screen = Device.screenSize();
-    const width = Math.min(screen.width, screen.height);
-    const height = width >= 414 ? 76 : (width >= 375 ? 72 : 68);
-    const rectangularWidth = width >= 428 ? 172 : (width >= 390 ? 160 : (width >= 375 ? 157 : 153));
-    const size = new Size(circular ? height : rectangularWidth, circular || width !== 414 ? height : 72);
-    content.size = size;
-    image.imageSize = new Size(size.width - 4, size.height - 18);
-  }
   image.resizable = true;
   image.applyFittingContentMode();
   grid.addSpacer();
@@ -219,7 +243,7 @@ async function main() {
     sizes.addAction("Small · 8 weeks");
     sizes.addAction("Medium · 18 weeks");
     sizes.addAction("Lock Screen circular · 7 weeks");
-    sizes.addAction("Lock Screen rectangular · 16 weeks");
+    sizes.addAction("Lock Screen rectangular · 22 weeks");
     sizes.addCancelAction("Cancel");
     const choice = await sizes.presentSheet();
     if (choice === -1) return;
