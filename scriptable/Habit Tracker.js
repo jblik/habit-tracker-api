@@ -64,14 +64,14 @@ async function save(date, value) {
 async function edit(data) {
   const alert = new Alert();
   alert.title = data.habit.name + " · " + data.today;
-  if (data.habit.binary) {
+  if ((data.habit.type === "boolean")) {
     alert.message = "Today is " + (currentValue(data) ? "complete." : "incomplete.");
     alert.addAction(currentValue(data) ? "Mark incomplete" : "Mark complete");
     alert.addCancelAction("Cancel");
     if (await alert.presentAlert() !== -1) await save(data.today, currentValue(data) ? 0 : 1);
   } else {
-    alert.message = "Total pages read today";
-    const field = alert.addTextField("Pages", String(currentValue(data)));
+    alert.message = "Today's total" + (data.habit.unit ? " (" + data.habit.unit + ")" : "");
+    const field = alert.addTextField(data.habit.unit || "Value", String(currentValue(data)));
     field.setNumberPadKeyboard();
     alert.addAction("Save");
     alert.addCancelAction("Cancel");
@@ -79,7 +79,7 @@ async function edit(data) {
     const text = alert.textFieldValue(0).trim();
     const value = Number(text);
     if (!/^\d+$/.test(text) || !Number.isSafeInteger(value) || value > 2147483647) {
-      throw new Error("Enter a whole number of pages, zero or greater.");
+      throw new Error("Enter a whole number, zero or greater.");
     }
     await save(data.today, value);
   }
@@ -96,7 +96,8 @@ function heatmap(data, accessory) {
   const rgb = data.habit.color.match(/[a-f\d]{2}/gi).map(value => parseInt(value, 16));
   data.days.forEach((day, index) => {
     const position = firstRow + index;
-    const strength = Math.min((day.value || 0) / data.habit.target, 1);
+    const progress = Math.min((day.value || 0) / data.habit.target, 1);
+    const strength = day.value == null ? 0 : (data.habit.inverted ? 1 - progress : progress);
     let color;
     if (accessory) {
       color = new Color("#ffffff", strength > 0 ? 0.25 + 0.75 * strength : 0.12);
@@ -122,7 +123,7 @@ function render(data, stale) {
   widget.url = URLScheme.forRunningScript() + "&habit=" + habitId + "&action=edit";
   widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
 
-  const title = widget.addText(data.habit.name + " · " + (data.habit.binary ? (currentValue(data) ? "Done" : "Not yet") : currentValue(data) + " pages"));
+  const title = widget.addText(data.habit.name + " · " + ((data.habit.type === "boolean") ? (currentValue(data) ? "Done" : "Not yet") : currentValue(data) + (data.habit.unit ? " " + data.habit.unit : "")));
   title.font = Font.semiboldSystemFont(accessory ? 11 : 14);
   title.textColor = Color.white();
   title.lineLimit = 1;
@@ -132,10 +133,10 @@ function render(data, stale) {
   image.applyFittingContentMode();
   widget.addSpacer(accessory ? 2 : 8);
 
-  if (!accessory && data.habit.binary && typeof widget.addToggle === "function" && !stale) {
+  if (!accessory && (data.habit.type === "boolean") && typeof widget.addToggle === "function" && !stale) {
     widget.addToggle("Complete today", currentValue(data) === 1, { id: habitId + ":" + data.today });
   } else {
-    const caption = widget.addText(stale ? "Offline · saved data" : (data.habit.binary ? "Tap to update" : "Tap to enter today's pages"));
+    const caption = widget.addText(stale ? "Offline · saved data" : ((data.habit.type === "boolean") ? "Tap to update" : "Tap to enter today's total"));
     caption.font = Font.systemFont(accessory ? 9 : 10);
     caption.textColor = Color.gray();
   }
@@ -152,7 +153,7 @@ async function main() {
   const action = args.widgetAction;
   if (!habitId && !config.runsInWidget) {
     const habits = await request("/api/habits");
-    if (!habits.length) throw new Error("Create a habit through the API first.");
+    if (!habits.length) throw new Error("Create a habit on the management page first.");
     const picker = new Alert();
     picker.title = "Preview a habit";
     habits.forEach(habit => picker.addAction(habit.name));

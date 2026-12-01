@@ -52,7 +52,7 @@ app.MapGet("/api/habits", Func<Task<IResult>>(fun () -> task {
 
 app.MapPost("/api/habits", Func<Habit, Task<IResult>>(fun habit -> task {
     if not (Domain.validHabit habit) then
-        return Results.BadRequest {| error = "Supply an id (lowercase letters, digits, hyphens), name, #RRGGBB color, positive target, and binary flag. Binary habits require target 1." |}
+        return Results.BadRequest {| error = "Supply an id (lowercase letters, digits, hyphens), name, #RRGGBB color, positive target, type (boolean or count), unit, and inverted flag. Boolean habits require target 1." |}
     else
         let! created = Storage.create source habit
         return if created then Results.Created($"/api/habits/{habit.Id}/history", habit) else Results.Conflict {| error = "Habit ID already exists." |}
@@ -67,7 +67,7 @@ app.MapPut("/api/habits/{id}", Func<string, Habit, Task<IResult>>(fun id habit -
         | None -> return Results.NotFound()
         | Some _ ->
             let! updated = Storage.update source habit
-            return if updated then Results.Ok habit else Results.Conflict {| error = "Existing daily values greater than one prevent changing this habit to binary." |}
+            return if updated then Results.Ok habit else Results.Conflict {| error = "Existing daily values greater than one prevent changing this habit to boolean." |}
 })) |> ignore
 
 app.MapGet("/api/habits/{id}/history", Func<string, Task<IResult>>(fun id -> task {
@@ -88,7 +88,7 @@ app.MapPut("/api/habits/{id}/days/{date}", Func<string, string, Update, Task<IRe
         | true, parsed when parsed <= Domain.today() && update.Value.HasValue && Domain.validValue habit update.Value.Value ->
             do! Storage.save source habit parsed update.Value.Value
             return Results.NoContent()
-        | _ -> return Results.BadRequest {| error = "Use a non-future yyyy-MM-dd date and a nonnegative integer value (0 or 1 for binary habits)." |}
+        | _ -> return Results.BadRequest {| error = "Use a non-future yyyy-MM-dd date and a nonnegative integer value (0 or 1 for boolean habits)." |}
 })) |> ignore
 
 app.Run()

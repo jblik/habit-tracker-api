@@ -10,7 +10,9 @@ module Storage =
           Name = reader.GetString 1
           Color = reader.GetString 2
           Target = reader.GetInt32 3
-          Binary = reader.GetBoolean 4 }
+          Type = reader.GetString 4
+          Unit = reader.GetString 5
+          Inverted = reader.GetBoolean 6 }
 
     let migrate connectionString =
         use connection = new NpgsqlConnection(connectionString)
@@ -20,7 +22,7 @@ module Storage =
         migration.Migrate()
 
     let habits (source: NpgsqlDataSource) = task {
-        use command = source.CreateCommand("SELECT id, name, color, target, binary FROM habits ORDER BY id")
+        use command = source.CreateCommand("SELECT id, name, color, target, type, unit, inverted FROM habits ORDER BY id")
         use! reader = command.ExecuteReaderAsync()
         let rows = ResizeArray<Habit>()
         let mutable more = true
@@ -32,7 +34,7 @@ module Storage =
     }
 
     let find (source: NpgsqlDataSource) id = task {
-        use command = source.CreateCommand("SELECT id, name, color, target, binary FROM habits WHERE id = $1")
+        use command = source.CreateCommand("SELECT id, name, color, target, type, unit, inverted FROM habits WHERE id = $1")
         command.Parameters.AddWithValue(id) |> ignore
         use! reader = command.ExecuteReaderAsync()
         let! found = reader.ReadAsync()
@@ -44,10 +46,12 @@ module Storage =
         command.Parameters.AddWithValue(habit.Name) |> ignore
         command.Parameters.AddWithValue(habit.Color) |> ignore
         command.Parameters.AddWithValue(habit.Target) |> ignore
-        command.Parameters.AddWithValue(habit.Binary) |> ignore
+        command.Parameters.AddWithValue(habit.Type) |> ignore
+        command.Parameters.AddWithValue(habit.Unit) |> ignore
+        command.Parameters.AddWithValue(habit.Inverted) |> ignore
 
     let create (source: NpgsqlDataSource) habit = task {
-        use command = source.CreateCommand("INSERT INTO habits (id, name, color, target, binary) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING")
+        use command = source.CreateCommand("INSERT INTO habits (id, name, color, target, type, unit, inverted) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO NOTHING")
         parameters command habit
         let! affected = command.ExecuteNonQueryAsync()
         return affected = 1
@@ -55,8 +59,8 @@ module Storage =
 
     let update (source: NpgsqlDataSource) habit = task {
         use command = source.CreateCommand("""
-            UPDATE habits SET name = $2, color = $3, target = $4, binary = $5
-            WHERE id = $1 AND (NOT $5 OR NOT EXISTS (
+            UPDATE habits SET name = $2, color = $3, target = $4, type = $5, unit = $6, inverted = $7
+            WHERE id = $1 AND ($5 <> 'boolean' OR NOT EXISTS (
                 SELECT 1 FROM daily_values WHERE habit = $1 AND value > 1
             ))
             """)

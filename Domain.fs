@@ -8,7 +8,9 @@ type Habit =
       Name: string
       Color: string
       Target: int
-      Binary: bool }
+      Type: string
+      Unit: string
+      Inverted: bool }
 
 type Day = { Date: string; Value: Nullable<int> }
 
@@ -29,7 +31,7 @@ module Domain =
 
     let format (date: DateOnly) = date.ToString "yyyy-MM-dd"
 
-    let validValue habit value = value >= 0 && (not habit.Binary || value <= 1)
+    let validValue habit value = value >= 0 && (habit.Type <> "boolean" || value <= 1)
 
     let validHabit habit =
         not (isNull habit.Id)
@@ -37,5 +39,7 @@ module Domain =
         && not (String.IsNullOrWhiteSpace habit.Name)
         && not (isNull habit.Color)
         && Text.RegularExpressions.Regex.IsMatch(habit.Color, "^#[0-9a-fA-F]{6}$")
+        && List.contains habit.Type [ "boolean"; "count" ]
+        && not (isNull habit.Unit)
         && habit.Target > 0
-        && (not habit.Binary || habit.Target = 1)
+        && (habit.Type <> "boolean" || habit.Target = 1)
