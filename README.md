@@ -130,7 +130,8 @@ three. A future Screen Time habit can use numeric input, unit `minutes`, target
 Good habits get brighter as the value approaches the target. Bad habits start
 fully colored at a recorded zero and fade to gray at the target or above.
 Missing days stay gray in both directions. The target is a full-scale value,
-not an automatic daily entry or an alert threshold.
+not an automatic daily entry or an alert threshold. Values can exceed the target
+and are preserved in full; only displayed color intensity is capped.
 
 Scriptable still uses the public `https://habits.steenblik.ch` API address.
 Its token-authenticated API updates remain available without the VPN so widget

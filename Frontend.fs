@@ -40,7 +40,7 @@ module Frontend =
         + input "unit" "Unit" "text" habit.Unit "placeholder=\"pages, minutes, repetitions…\" maxlength=80"
         + "</div>"
         + select "inverted" "Good or bad habit?" (if habit.Inverted then "true" else "false") [ "false", "Good: more means more color"; "true", "Bad: more means less color" ]
-        + "<p class=hint>Type selects the input control. Target sets the full scale. Bad habits fade to gray at that value. Missing days stay gray.</p>"
+        + "<p class=hint>Type selects the input control. Target sets the full scale. Values can exceed the target; only color intensity is capped. Bad habits fade to gray at that value. Missing days stay gray.</p>"
 
     let private login context error =
         document (
@@ -61,7 +61,7 @@ module Frontend =
             let value = history.Days[history.Days.Length - 1].Value
             "<section><h2>" + encode habit.Name + " · today</h2><form method=post action=\"/manage/habits/" + habit.Id + "/today\">" + token
             + (if habit.Type = "boolean" then
-                select "value" "Today's value" (if value.HasValue then string value.Value else "") [ "", "Not recorded"; "0", "No"; "1", "Yes" ]
+                select "value" "Today's value" (if not value.HasValue then "" elif value.Value > 0 then "1" else "0") [ "", "Not recorded"; "0", "No"; "1", "Yes" ]
                else
                 input "value" ("Today's total" + (if habit.Unit = "" then "" else " (" + encode habit.Unit + ")")) "number" (if value.HasValue then string value.Value else "") "required min=0 max=2147483647 step=1")
             + "<input type=hidden name=date value=\"" + history.Today + "\"><button>Save today</button></form></section>"
