@@ -144,7 +144,8 @@ function render(data, stale) {
 
 async function main() {
   const configured = Keychain.contains(settings.url) && Keychain.contains(settings.token);
-  if (!configured || (!config.runsInWidget && args.queryParameters.action !== "edit")) {
+  const editing = !config.runsInWidget && (args.queryParameters.action === "edit" || Boolean(args.widgetParameter));
+  if (!configured || (!config.runsInWidget && !editing)) {
     if (config.runsInWidget) throw new Error("Run Habit Tracker in Scriptable once to set it up.");
     if (!await setup()) return;
   }
@@ -168,7 +169,7 @@ async function main() {
     if (action.id === habitId + ":" + data.today) {
       await save(data.today, action.isOn ? 1 : 0);
     }
-  } else if (!config.runsInWidget && args.queryParameters.action === "edit") {
+  } else if (editing) {
     const { data } = await history(false);
     await edit(data);
   }
