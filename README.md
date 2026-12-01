@@ -169,7 +169,7 @@ unset htapi_token
 7. Repeat for two more widgets, using each habit's ID (`stretch` and `read`
    if you used those names with automatically generated IDs).
    Both sizes use the same script; it detects the size automatically. Small widgets
-   show 8 week columns; medium widgets show 18 week columns. Both have seven
+   show 9 week columns; medium widgets show 19 week columns. Both have seven
    rows, a compact name/current-value header, and no buttons or hint text. The
    leftmost week always starts on Monday with all seven days; the current week
    on the right ends at today. The shorter display does not remove older history.
@@ -230,7 +230,7 @@ replace the value rather than adding to it.
 
 History includes `habit`, `today`, `start`, and `days:[{"date":"2026-12-01","value":null}]`.
 The API returns the latest 372 days. Home Screen widgets show a Monday-first
-window of 8 or 18 weeks, with seven rows; future dates in the current week are blank. Dates are calculated on the server in `Europe/Zurich`, regardless
+window of 9 or 19 weeks, with seven rows; future dates in the current week are blank. Dates are calculated on the server in `Europe/Zurich`, regardless
 of the phone's timezone. Missing days have `null` values and appear dark gray. Recorded zero-value days
 are gray for good habits and fully colored for bad habits; no past history is invented. Values are kept indefinitely in
 PostgreSQL, including days outside the visible window. Daily totals remain unchanged

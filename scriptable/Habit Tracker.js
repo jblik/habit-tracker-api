@@ -86,7 +86,7 @@ async function edit(data) {
 
 function heatmap(data, accessory, small) {
   const ctx = new DrawContext();
-  const cell = 24, gap = 5, columns = accessory ? 54 : (small ? 8 : 18);
+  const cell = 24, gap = 5, columns = accessory ? 54 : (small ? 9 : 19);
   const today = new Date(data.today + "T12:00:00Z");
   const todayRow = (today.getUTCDay() + 6) % 7;
   let first = Math.max(0, data.days.length - ((columns - 1) * 7 + todayRow + 1));
@@ -169,8 +169,8 @@ async function main() {
   if (!config.runsInWidget && !editing) {
     const sizes = new Alert();
     sizes.title = "Preview size";
-    sizes.addAction("Small · 8 weeks");
-    sizes.addAction("Medium · 18 weeks");
+    sizes.addAction("Small · 9 weeks");
+    sizes.addAction("Medium · 19 weeks");
     sizes.addCancelAction("Cancel");
     const choice = await sizes.presentSheet();
     if (choice === -1) return;
