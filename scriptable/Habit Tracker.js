@@ -96,7 +96,7 @@ async function edit(data) {
 function heatmap(data, accessory, small) {
   const ctx = new DrawContext();
   const cell = 24, gap = 5;
-  const columns = accessory ? (widgetFamily === "accessoryCircular" ? 5 : 16) : (small ? 8 : 18);
+  const columns = accessory ? (widgetFamily === "accessoryCircular" ? 7 : 16) : (small ? 8 : 18);
   const today = new Date(data.today + "T12:00:00Z");
   const todayRow = (today.getUTCDay() + 6) % 7;
   let first = Math.max(0, data.days.length - ((columns - 1) * 7 + todayRow + 1));
@@ -141,7 +141,7 @@ function render(data, stale) {
   const content = widget.addStack();
   content.layoutVertically();
   content.centerAlignContent();
-  const padding = accessory ? (circular ? 8 : 0) : 10;
+  const padding = accessory ? (circular ? 10 : 0) : 10;
   content.setPadding(padding, padding, padding, padding);
   const inline = (accessory || data.habit.type === "boolean") && typeof content.setAction === "function";
   const launch = URLScheme.forRunningScript();
@@ -154,20 +154,22 @@ function render(data, stale) {
   }
   widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
 
-  const header = content.addStack();
-  header.addSpacer();
-  const title = header.addText(data.habit.name + " · " + value + (stale ? " · Offline" : ""));
-  title.font = Font.semiboldSystemFont(accessory ? (circular ? 7 : 10) : 11);
-  title.textColor = Color.white();
-  title.lineLimit = 1;
-  title.minimumScaleFactor = 0.7;
-  title.centerAlignText();
-  header.addSpacer();
-  if (!accessory && data.habit.type === "count" && typeof header.setAction === "function") {
-    const next = nextQuickValue(data);
-    header.setAction("Set today's " + data.habit.name + " to " + next + (data.habit.unit ? " " + data.habit.unit : ""), { id: habitId + ":" + data.today + ":" + next });
+  if (!accessory) {
+    const header = content.addStack();
+    header.addSpacer();
+    const title = header.addText(data.habit.name + " · " + value + (stale ? " · Offline" : ""));
+    title.font = Font.semiboldSystemFont(11);
+    title.textColor = Color.white();
+    title.lineLimit = 1;
+    title.minimumScaleFactor = 0.7;
+    title.centerAlignText();
+    header.addSpacer();
+    if (data.habit.type === "count" && typeof header.setAction === "function") {
+      const next = nextQuickValue(data);
+      header.setAction("Set today's " + data.habit.name + " to " + next + (data.habit.unit ? " " + data.habit.unit : ""), { id: habitId + ":" + data.today + ":" + next });
+    }
+    content.addSpacer(5);
   }
-  content.addSpacer(accessory ? 2 : 5);
   content.addSpacer();
   const grid = content.addStack();
   grid.addSpacer();
@@ -206,7 +208,7 @@ async function main() {
     sizes.title = "Preview size";
     sizes.addAction("Small · 8 weeks");
     sizes.addAction("Medium · 18 weeks");
-    sizes.addAction("Lock Screen circular · 5 weeks");
+    sizes.addAction("Lock Screen circular · 7 weeks");
     sizes.addAction("Lock Screen rectangular · 16 weeks");
     sizes.addCancelAction("Cancel");
     const choice = await sizes.presentSheet();
