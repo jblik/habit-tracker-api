@@ -38,7 +38,7 @@ Import this flake's module and enable the service:
 ```nix
 {
   inputs.habit-tracker-api = {
-    url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git?ref=feature/habit-tracker-api&rev=<published-commit>";
+    url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git?ref=master&rev=<published-commit>";
     inputs.nixpkgs.follows = "nixpkgs";
   };
   # In the NixOS configuration:
@@ -54,7 +54,7 @@ The `port` and `package` service options can be overridden.
 
 The companion `nixos-server` configuration adds the module and HTTPS proxy at
 `https://habits.steenblik.ch`. Its input uses this repository's remote SSH URL,
-with a pinned revision on `feature/habit-tracker-api`. Give the server's GitOps
+with a pinned revision on `master`. Give the server's GitOps
 deploy key read access to this repository, as with `server-dashboard`.
 For future updates, publish the new API revision, update its `rev` in the server's
 `flake.nix`, run `nix flake update habit-tracker-api`, and commit both flake files
