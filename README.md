@@ -159,7 +159,7 @@ unset htapi_token
 2. Open Scriptable, tap **+**, and paste the script. Name it **Habit Tracker**.
 3. Run it using the play button. Enter `https://habits.steenblik.ch` and the token
    obtained above. Both values are saved in Scriptable's iPhone Keychain, not the script.
-4. Choose a habit, then choose a small or medium preview. Running the script manually again lets you change
+4. Choose a habit, then choose a Home Screen or Lock Screen preview. Running the script manually again lets you change
    the API address or token.
 5. Return to the Home Screen, press and hold an empty area, then choose
    **Edit → Add Widget → Scriptable**. Add a **small** or **medium** widget.
@@ -200,12 +200,21 @@ new `/widget.js` download; installed iPhone scripts do not update automatically.
 Your existing Keychain settings and widget parameters can be reused.
 
 For a Lock Screen widget, hold the Lock Screen, choose **Customize → Lock Screen**,
-tap the widget area, and add Scriptable's rectangular widget. Tap its configuration
-to select **Habit Tracker** and a habit ID. iOS controls the widget's tint and
-background; it cannot preserve the Home Screen's full colors and black background.
-The year grid starts at the first complete Monday and is very small at this size.
-Tapping opens the same editing flow and
-may require unlocking the phone.
+tap the widget area, and add Scriptable's **circular** (tiny) or **rectangular**
+(double-width) widget. Tap its configuration, select **Habit Tracker**, set the
+parameter to the habit's Widget ID, and choose **Run Script** for interaction if
+shown. The same script detects the Lock Screen size automatically: circular
+shows 5 week columns and rectangular shows 16, both with seven Monday-first rows
+and a centered name/current-value header. You can preview both sizes by running
+the script manually.
+
+On supported iOS 17+ Scriptable versions, tapping **anywhere** on either Lock
+Screen widget updates today's value inline: Yes/No habits toggle, and numeric
+habits cycle through the same 25%, 50%, 75%, 100%, then 0 steps. There is no
+number-entry popup on the Lock Screen. Versions without stack actions fall back
+to editing inside Scriptable. iOS may require unlocking for an action and controls
+the widget's monochrome tint and background. It cannot preserve the Home
+Screen's full colors and black background.
 
 Widgets request a refresh every 30 minutes; iOS decides when to actually run them.
 Inline widget actions save and redraw the widget, updating both the value and

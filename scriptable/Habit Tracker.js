@@ -95,7 +95,8 @@ async function edit(data) {
 
 function heatmap(data, accessory, small) {
   const ctx = new DrawContext();
-  const cell = 24, gap = 5, columns = accessory ? 54 : (small ? 8 : 18);
+  const cell = 24, gap = 5;
+  const columns = accessory ? (widgetFamily === "accessoryCircular" ? 5 : 16) : (small ? 8 : 18);
   const today = new Date(data.today + "T12:00:00Z");
   const todayRow = (today.getUTCDay() + 6) % 7;
   let first = Math.max(0, data.days.length - ((columns - 1) * 7 + todayRow + 1));
@@ -132,20 +133,22 @@ function render(data, stale) {
   const widget = new ListWidget();
   const accessory = widgetFamily.startsWith("accessory");
   const small = widgetFamily === "small";
+  const circular = widgetFamily === "accessoryCircular";
   const recorded = data.days[data.days.length - 1].value != null;
   const value = !recorded ? "Not recorded" : (data.habit.type === "boolean" ? (currentValue(data) ? "Yes" : "No") : currentValue(data) + (data.habit.unit ? " " + data.habit.unit : ""));
   widget.backgroundColor = Color.black();
   widget.setPadding(0, 0, 0, 0);
-  const content = accessory ? widget : widget.addStack();
-  if (!accessory) {
-    content.layoutVertically();
-    content.centerAlignContent();
-  }
-  content.setPadding(accessory ? 0 : 10, accessory ? 0 : 10, accessory ? 0 : 10, accessory ? 0 : 10);
-  const inline = !accessory && data.habit.type === "boolean" && typeof content.setAction === "function";
+  const content = widget.addStack();
+  content.layoutVertically();
+  content.centerAlignContent();
+  const padding = accessory ? (circular ? 8 : 0) : 10;
+  content.setPadding(padding, padding, padding, padding);
+  const inline = (accessory || data.habit.type === "boolean") && typeof content.setAction === "function";
   const launch = URLScheme.forRunningScript();
   if (inline) {
-    content.setAction("Toggle today's " + data.habit.name, { id: habitId + ":" + data.today + ":" + (currentValue(data) > 0 ? 0 : 1) });
+    const next = data.habit.type === "boolean" ? (currentValue(data) > 0 ? 0 : 1) : nextQuickValue(data);
+    const label = data.habit.type === "boolean" ? "Toggle today's " + data.habit.name : "Set today's " + data.habit.name + " to " + next + (data.habit.unit ? " " + data.habit.unit : "");
+    content.setAction(label, { id: habitId + ":" + data.today + ":" + next });
   } else {
     widget.url = launch + (launch.includes("?") ? "&" : "?") + "habit=" + encodeURIComponent(habitId) + "&action=edit&size=" + encodeURIComponent(widgetFamily);
   }
@@ -154,7 +157,7 @@ function render(data, stale) {
   const header = content.addStack();
   header.addSpacer();
   const title = header.addText(data.habit.name + " · " + value + (stale ? " · Offline" : ""));
-  title.font = Font.semiboldSystemFont(accessory ? 10 : 11);
+  title.font = Font.semiboldSystemFont(accessory ? (circular ? 7 : 10) : 11);
   title.textColor = Color.white();
   title.lineLimit = 1;
   title.minimumScaleFactor = 0.7;
@@ -203,10 +206,12 @@ async function main() {
     sizes.title = "Preview size";
     sizes.addAction("Small · 8 weeks");
     sizes.addAction("Medium · 18 weeks");
+    sizes.addAction("Lock Screen circular · 5 weeks");
+    sizes.addAction("Lock Screen rectangular · 16 weeks");
     sizes.addCancelAction("Cancel");
     const choice = await sizes.presentSheet();
     if (choice === -1) return;
-    widgetFamily = choice === 0 ? "small" : "medium";
+    widgetFamily = ["small", "medium", "accessoryCircular", "accessoryRectangular"][choice];
   }
   const action = args.widgetAction;
   if (action && action.id) {
@@ -226,7 +231,9 @@ async function main() {
   const widget = render(data, stale);
   Script.setWidget(widget);
   if (!config.runsInWidget && !editing) {
-    if (widgetFamily === "small") await widget.presentSmall();
+    if (widgetFamily === "accessoryCircular") await widget.presentAccessoryCircular();
+    else if (widgetFamily === "accessoryRectangular") await widget.presentAccessoryRectangular();
+    else if (widgetFamily === "small") await widget.presentSmall();
     else await widget.presentMedium();
   }
 }
