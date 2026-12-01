@@ -136,6 +136,7 @@ function render(data, stale) {
   title.textColor = Color.white();
   title.lineLimit = 1;
   title.minimumScaleFactor = 0.7;
+  title.centerAlignText();
   widget.addSpacer(accessory ? 2 : 5);
   widget.addSpacer();
   const image = widget.addImage(heatmap(data, accessory, small));

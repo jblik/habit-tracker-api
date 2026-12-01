@@ -170,7 +170,7 @@ unset htapi_token
    if you used those names with automatically generated IDs).
    Both sizes use the same script; it detects the size automatically. Small widgets
    show 8 week columns; medium widgets show 18 week columns. Both have seven
-   rows, a compact name/current-value header, and no buttons or hint text. The grid
+   rows, a compact centered name/current-value header, and no buttons or hint text. The grid
    is centered horizontally and vertically in the space below the header. The
    leftmost week always starts on Monday with all seven days; the current week
    on the right ends at today. The shorter display does not remove older history.
