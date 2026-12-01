@@ -16,6 +16,7 @@ buildDotnetModule {
       ../Domain.fs
       ../Storage.fs
       ../Program.fs
+      ../Frontend.fs
       ../Migrations
       ../scriptable
     ];
