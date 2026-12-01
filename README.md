@@ -207,7 +207,8 @@ Inline title actions save and redraw the widget, updating both the value and
 heatmap. Each action applies the displayed next value for today's server date;
 a stale action from yesterday only refreshes the display.
 Edits made in Scriptable may take until the next widget refresh to appear on the
-Home Screen, even though the updated preview is shown immediately after saving.
+Home Screen. Saving or cancelling a widget edit finishes without opening a
+preview; previews are only shown when running the script manually for setup.
 Cached history can be shown offline, with **Offline** in the header; updates
 require connectivity.
 Reading's free-form number popup requires opening Scriptable; it cannot be

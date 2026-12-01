@@ -200,7 +200,7 @@ async function main() {
   const { data, stale } = await history(true);
   const widget = render(data, stale);
   Script.setWidget(widget);
-  if (!config.runsInWidget) {
+  if (!config.runsInWidget && !editing) {
     if (widgetFamily === "small") await widget.presentSmall();
     else await widget.presentMedium();
   }
