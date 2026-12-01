@@ -159,19 +159,33 @@ unset htapi_token
 2. Open Scriptable, tap **+**, and paste the script. Name it **Habit Tracker**.
 3. Run it using the play button. Enter `https://habits.steenblik.ch` and the token
    obtained above. Both values are saved in Scriptable's iPhone Keychain, not the script.
-4. Choose a habit to preview. Running the script manually again lets you change
+4. Choose a habit, then choose a small or medium preview. Running the script manually again lets you change
    the API address or token.
 5. Return to the Home Screen, press and hold an empty area, then choose
-   **Edit → Add Widget → Scriptable**. Add a **medium** widget.
+   **Edit → Add Widget → Scriptable**. Add a **small** or **medium** widget.
 6. Press and hold the widget and choose **Edit Widget**. Set **Script** to
    **Habit Tracker**, **When Interacting** to **Run Script**, and **Parameter** to
    `workout` (the API habit ID).
-7. Repeat for two more medium widgets, using `stretch` and `read` as their parameters.
+7. Repeat for two more widgets, using `stretch` and `read` as their parameters.
+   Both sizes use the same script; it detects the size automatically. Small widgets
+   show the latest 84 days in seven rows and up to 13 week columns; medium widgets
+   show the latest 372 days.
 8. For workout and stretching, use **Yes today** to update in place if your
    Scriptable version supports interactive toggles. Tapping the heatmap opens a
-   Scriptable confirmation instead; this also works on versions without toggles.
+   Scriptable Yes/No chooser instead; this also works on versions without toggles.
 9. Tap the reading heatmap to open Scriptable's number-entry popup. Enter the
    **total pages read today**, then save. Entering 20 twice still means 20 pages.
+
+Widget edits always use the server's current day. Historical editing is only
+available in the frontend or the daily-value API. Missing entries remain `null`,
+not an automatically saved zero. Both missing and explicit No (0) appear gray
+for a good habit, but the widget labels missing entries **Not recorded**. For bad
+habits the distinction matters: a recorded zero is fully colored, while a missing
+entry stays gray.
+
+When the server's script changes, replace the code inside Scriptable using the
+new `/widget.js` download; installed iPhone scripts do not update automatically.
+Your existing Keychain settings and widget parameters can be reused.
 
 For a Lock Screen widget, hold the Lock Screen, choose **Customize → Lock Screen**,
 tap the widget area, and add Scriptable's rectangular widget. Tap its configuration
