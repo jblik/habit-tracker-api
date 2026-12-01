@@ -86,16 +86,20 @@ async function edit(data) {
 
 function heatmap(data, accessory, small) {
   const ctx = new DrawContext();
-  const cell = 12, gap = 3, columns = small ? 13 : 54;
-  const days = small ? data.days.slice(-84) : data.days;
-  ctx.size = new Size(columns * (cell + gap), 7 * (cell + gap));
+  const cell = 24, gap = 5, columns = accessory ? 54 : (small ? 8 : 18);
+  const today = new Date(data.today + "T12:00:00Z");
+  const todayRow = (today.getUTCDay() + 6) % 7;
+  let first = Math.max(0, data.days.length - ((columns - 1) * 7 + todayRow + 1));
+  const start = new Date(data.days[first].date + "T12:00:00Z");
+  const firstRow = (start.getUTCDay() + 6) % 7;
+  first += (7 - firstRow) % 7;
+  const days = data.days.slice(first);
+  ctx.size = new Size(Math.ceil(days.length / 7) * (cell + gap) - gap, 7 * (cell + gap) - gap);
   ctx.opaque = false;
   ctx.respectScreenScale = true;
-  const start = new Date(days[0].date + "T12:00:00Z");
-  const firstRow = (start.getUTCDay() + 6) % 7;
   const rgb = data.habit.color.match(/[a-f\d]{2}/gi).map(value => parseInt(value, 16));
   days.forEach((day, index) => {
-    const position = firstRow + index;
+    const position = index;
     const progress = Math.min((day.value || 0) / data.habit.target, 1);
     const strength = day.value == null ? 0 : (data.habit.inverted ? 1 - progress : progress);
     let color;
@@ -122,28 +126,21 @@ function render(data, stale) {
   const recorded = data.days[data.days.length - 1].value != null;
   const value = !recorded ? "Not recorded" : (data.habit.type === "boolean" ? (currentValue(data) ? "Yes" : "No") : currentValue(data) + (data.habit.unit ? " " + data.habit.unit : ""));
   widget.backgroundColor = Color.black();
-  widget.setPadding(accessory ? 0 : 12, accessory ? 0 : 14, accessory ? 0 : 12, accessory ? 0 : 14);
+  widget.setPadding(accessory ? 0 : 10, accessory ? 0 : 10, accessory ? 0 : 10, accessory ? 0 : 10);
   const launch = URLScheme.forRunningScript();
   widget.url = launch + (launch.includes("?") ? "&" : "?") + "habit=" + encodeURIComponent(habitId) + "&action=edit&size=" + encodeURIComponent(widgetFamily);
   widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
 
-  const title = widget.addText(small ? data.habit.name : data.habit.name + " · " + value);
-  title.font = Font.semiboldSystemFont(accessory ? 11 : (small ? 13 : 14));
+  const title = widget.addText(data.habit.name + " · " + value + (stale ? " · Offline" : ""));
+  title.font = Font.semiboldSystemFont(accessory ? 10 : 11);
   title.textColor = Color.white();
   title.lineLimit = 1;
-  if (small) {
-    widget.addSpacer(3);
-    const total = widget.addText(value);
-    total.font = Font.semiboldSystemFont(recorded ? 20 : 13);
-    total.textColor = recorded ? new Color(data.habit.color) : Color.gray();
-    total.lineLimit = 1;
-    total.minimumScaleFactor = 0.6;
-  }
-  widget.addSpacer(accessory ? 2 : (small ? 6 : 8));
+  title.minimumScaleFactor = 0.7;
+  widget.addSpacer(accessory ? 2 : 5);
   const image = widget.addImage(heatmap(data, accessory, small));
   image.resizable = true;
   image.applyFittingContentMode();
-  widget.addSpacer(accessory ? 2 : (small ? 6 : 8));
+  widget.addSpacer();
 
   return widget;
 }
@@ -172,8 +169,8 @@ async function main() {
   if (!config.runsInWidget && !editing) {
     const sizes = new Alert();
     sizes.title = "Preview size";
-    sizes.addAction("Small · last 84 days");
-    sizes.addAction("Medium · last 372 days");
+    sizes.addAction("Small · 8 weeks");
+    sizes.addAction("Medium · 18 weeks");
     sizes.addCancelAction("Cancel");
     const choice = await sizes.presentSheet();
     if (choice === -1) return;
