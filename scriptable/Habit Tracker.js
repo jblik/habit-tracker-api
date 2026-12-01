@@ -155,21 +155,21 @@ function render(data, stale) {
   }
   widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
 
-  if (!accessory) {
+  {
     const header = content.addStack();
     header.addSpacer();
-    const title = header.addText(data.habit.name + " · " + value + (stale ? " · Offline" : ""));
-    title.font = Font.semiboldSystemFont(11);
+    const title = header.addText(accessory ? data.habit.name : data.habit.name + " · " + value + (stale ? " · Offline" : ""));
+    title.font = Font.semiboldSystemFont(accessory ? 9 : 11);
     title.textColor = Color.white();
     title.lineLimit = 1;
     title.minimumScaleFactor = 0.7;
     title.centerAlignText();
     header.addSpacer();
-    if (data.habit.type === "count" && typeof header.setAction === "function") {
+    if (!accessory && data.habit.type === "count" && typeof header.setAction === "function") {
       const next = nextQuickValue(data);
       header.setAction("Set today's " + data.habit.name + " to " + next + (data.habit.unit ? " " + data.habit.unit : ""), { id: habitId + ":" + data.today + ":" + next });
     }
-    content.addSpacer(5);
+    content.addSpacer(accessory ? 2 : 5);
   }
   content.addSpacer();
   const grid = content.addStack();
@@ -182,7 +182,7 @@ function render(data, stale) {
     const rectangularWidth = width >= 428 ? 172 : (width >= 390 ? 160 : (width >= 375 ? 157 : 153));
     const size = new Size(circular ? height : rectangularWidth, circular || width !== 414 ? height : 72);
     content.size = size;
-    image.imageSize = new Size(size.width - 4, size.height - 4);
+    image.imageSize = new Size(size.width - 4, size.height - 18);
   }
   image.resizable = true;
   image.applyFittingContentMode();
