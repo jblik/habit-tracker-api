@@ -38,7 +38,7 @@ Import this flake's module and enable the service:
 ```nix
 {
   inputs.habit-tracker-api = {
-    url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git?rev=<published-commit>";
+    url = "git+ssh://forgejo@git.steenblik.ch:2222/jblik/habit-tracker-api.git?ref=feature/habit-tracker-api&rev=<published-commit>";
     inputs.nixpkgs.follows = "nixpkgs";
   };
   # In the NixOS configuration:
@@ -53,12 +53,12 @@ It does not create database roles or databases. The existing PostgreSQL service 
 The `port` and `package` service options can be overridden.
 
 The companion `nixos-server` configuration adds the module and HTTPS proxy at
-`https://habits.steenblik.ch`. Its input uses this repository's remote SSH URL.
-The remote is currently empty: these local commits must be published before Nix
-can lock or fetch the input. Nothing has been pushed automatically. Once published,
-run `nix flake update habit-tracker-api` in `nixos-server` and commit `flake.lock`
-before deployment. Give the server's GitOps deploy key read access to this
-repository, as with `server-dashboard`.
+`https://habits.steenblik.ch`. Its input uses this repository's remote SSH URL,
+with a pinned revision on `feature/habit-tracker-api`. Give the server's GitOps
+deploy key read access to this repository, as with `server-dashboard`.
+For future updates, publish the new API revision, update its `rev` in the server's
+`flake.nix`, run `nix flake update habit-tracker-api`, and commit both flake files
+before deployment.
 
 ### 1. Create the PostgreSQL role and database on the server
 
