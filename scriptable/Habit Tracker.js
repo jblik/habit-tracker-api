@@ -3,6 +3,7 @@
 
 const settings = { url: "htapi.url", token: "htapi.token" };
 let habitId = args.queryParameters.habit || args.widgetParameter;
+let widgetFamily = config.widgetFamily || args.queryParameters.size || "medium";
 
 async function setup() {
   const alert = new Alert();
@@ -64,11 +65,14 @@ async function save(date, value) {
 async function edit(data) {
   const alert = new Alert();
   alert.title = data.habit.name + " · " + data.today;
-  if ((data.habit.type === "boolean")) {
-    alert.message = "Today's value is " + (currentValue(data) ? "Yes." : "No.");
-    alert.addAction(currentValue(data) ? "Set to No" : "Set to Yes");
+  const value = data.days[data.days.length - 1].value;
+  if (data.habit.type === "boolean") {
+    alert.message = value == null ? "No entry recorded for today." : "Today's value is " + (value ? "Yes." : "No.");
+    alert.addAction("Yes");
+    alert.addAction("No");
     alert.addCancelAction("Cancel");
-    if (await alert.presentAlert() !== -1) await save(data.today, currentValue(data) ? 0 : 1);
+    const choice = await alert.presentAlert();
+    if (choice !== -1) await save(data.today, choice === 0 ? 1 : 0);
   } else {
     alert.message = "Today's total" + (data.habit.unit ? " (" + data.habit.unit + ")" : "");
     const field = alert.addTextField(data.habit.unit || "Value", String(currentValue(data)));
@@ -85,16 +89,17 @@ async function edit(data) {
   }
 }
 
-function heatmap(data, accessory) {
+function heatmap(data, accessory, small) {
   const ctx = new DrawContext();
-  const cell = 12, gap = 3, columns = 54;
+  const cell = 12, gap = 3, columns = small ? 13 : 54;
+  const days = small ? data.days.slice(-84) : data.days;
   ctx.size = new Size(columns * (cell + gap), 7 * (cell + gap));
   ctx.opaque = false;
   ctx.respectScreenScale = true;
-  const start = new Date(data.start + "T12:00:00Z");
+  const start = new Date(days[0].date + "T12:00:00Z");
   const firstRow = (start.getUTCDay() + 6) % 7;
   const rgb = data.habit.color.match(/[a-f\d]{2}/gi).map(value => parseInt(value, 16));
-  data.days.forEach((day, index) => {
+  days.forEach((day, index) => {
     const position = firstRow + index;
     const progress = Math.min((day.value || 0) / data.habit.target, 1);
     const strength = day.value == null ? 0 : (data.habit.inverted ? 1 - progress : progress);
@@ -117,26 +122,37 @@ function heatmap(data, accessory) {
 
 function render(data, stale) {
   const widget = new ListWidget();
-  const accessory = (config.widgetFamily || "").startsWith("accessory");
+  const accessory = widgetFamily.startsWith("accessory");
+  const small = widgetFamily === "small";
+  const recorded = data.days[data.days.length - 1].value != null;
+  const value = !recorded ? "Not recorded" : (data.habit.type === "boolean" ? (currentValue(data) ? "Yes" : "No") : currentValue(data) + (data.habit.unit ? " " + data.habit.unit : ""));
   widget.backgroundColor = Color.black();
   widget.setPadding(accessory ? 0 : 12, accessory ? 0 : 14, accessory ? 0 : 12, accessory ? 0 : 14);
-  widget.url = URLScheme.forRunningScript() + "&habit=" + habitId + "&action=edit";
+  widget.url = URLScheme.forRunningScript() + "&habit=" + habitId + "&action=edit&size=" + widgetFamily;
   widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
 
-  const title = widget.addText(data.habit.name + " · " + ((data.habit.type === "boolean") ? (currentValue(data) ? "Yes" : "No") : currentValue(data) + (data.habit.unit ? " " + data.habit.unit : "")));
-  title.font = Font.semiboldSystemFont(accessory ? 11 : 14);
+  const title = widget.addText(small ? data.habit.name : data.habit.name + " · " + value);
+  title.font = Font.semiboldSystemFont(accessory ? 11 : (small ? 13 : 14));
   title.textColor = Color.white();
   title.lineLimit = 1;
-  widget.addSpacer(accessory ? 2 : 8);
-  const image = widget.addImage(heatmap(data, accessory));
+  if (small) {
+    widget.addSpacer(3);
+    const total = widget.addText(value);
+    total.font = Font.semiboldSystemFont(recorded ? 20 : 13);
+    total.textColor = recorded ? new Color(data.habit.color) : Color.gray();
+    total.lineLimit = 1;
+    total.minimumScaleFactor = 0.6;
+  }
+  widget.addSpacer(accessory ? 2 : (small ? 6 : 8));
+  const image = widget.addImage(heatmap(data, accessory, small));
   image.resizable = true;
   image.applyFittingContentMode();
-  widget.addSpacer(accessory ? 2 : 8);
+  widget.addSpacer(accessory ? 2 : (small ? 6 : 8));
 
-  if (!accessory && (data.habit.type === "boolean") && typeof widget.addToggle === "function" && !stale) {
-    widget.addToggle("Yes today", currentValue(data) > 0, { id: habitId + ":" + data.today });
+  if (!accessory && data.habit.type === "boolean" && typeof widget.addToggle === "function" && !stale) {
+    widget.addToggle(small ? "Yes" : "Yes today", currentValue(data) > 0, { id: habitId + ":" + data.today });
   } else {
-    const caption = widget.addText(stale ? "Offline · saved data" : ((data.habit.type === "boolean") ? "Tap to update" : "Tap to enter today's total"));
+    const caption = widget.addText(stale ? "Offline · saved data" : (data.habit.type === "boolean" ? "Tap to update" : (small ? "Tap to enter total" : "Tap to enter today's total")));
     caption.font = Font.systemFont(accessory ? 9 : 10);
     caption.textColor = Color.gray();
   }
@@ -165,9 +181,19 @@ async function main() {
   if (!habitId || !/^[a-z][a-z0-9-]{0,63}$/.test(habitId)) {
     throw new Error("Set the widget parameter to a habit ID from your API.");
   }
+  if (!config.runsInWidget && !editing) {
+    const sizes = new Alert();
+    sizes.title = "Preview size";
+    sizes.addAction("Small · last 84 days");
+    sizes.addAction("Medium · last 372 days");
+    sizes.addCancelAction("Cancel");
+    const choice = await sizes.presentSheet();
+    if (choice === -1) return;
+    widgetFamily = choice === 0 ? "small" : "medium";
+  }
   if (action && action.id) {
     const { data } = await history(false);
-    if (action.id === habitId + ":" + data.today) {
+    if (data.habit.type === "boolean" && action.id === habitId + ":" + data.today) {
       await save(data.today, action.isOn ? 1 : 0);
     }
   } else if (editing) {
@@ -177,7 +203,10 @@ async function main() {
   const { data, stale } = await history(true);
   const widget = render(data, stale);
   Script.setWidget(widget);
-  if (!config.runsInWidget) await widget.presentMedium();
+  if (!config.runsInWidget) {
+    if (widgetFamily === "small") await widget.presentSmall();
+    else await widget.presentMedium();
+  }
 }
 
 try {
