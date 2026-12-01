@@ -92,6 +92,14 @@ module Storage =
                       Value = match values.TryGetValue date with true, value -> Nullable value | _ -> Nullable() }) }
     }
 
+    let value (source: NpgsqlDataSource) habit (date: DateOnly) = task {
+        use command = source.CreateCommand("SELECT value FROM daily_values WHERE habit = $1 AND day = $2")
+        command.Parameters.AddWithValue(habit.Id) |> ignore
+        command.Parameters.AddWithValue(date) |> ignore
+        let! result = command.ExecuteScalarAsync()
+        return match result with :? int as value -> Nullable value | _ -> Nullable()
+    }
+
     let save (source: NpgsqlDataSource) habit (date: DateOnly) value = task {
         use command = source.CreateCommand("""
             INSERT INTO daily_values (habit, day, value) VALUES ($1, $2, $3)

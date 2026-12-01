@@ -1,6 +1,7 @@
 namespace HabitTracker
 
 open System
+open System.Globalization
 open System.Net
 open System.Threading.Tasks
 open Microsoft.AspNetCore.Antiforgery
@@ -50,37 +51,50 @@ module Frontend =
             + input "token" "API token" "password" "" "required autocomplete=current-password"
             + "<button>Sign in</button></form></section>")
 
-    let private page context histories error draft =
+    let private page context entries date error draft =
         let token = csrf context
         let habitForm habit editing =
             "<section><h2>" + (if editing then encode habit.Name else "Add a habit") + "</h2><form method=post action=\""
             + (if editing then "/manage/habits/" + habit.Id else "/manage/habits") + "\">" + token + fields habit editing
             + "<button>" + (if editing then "Save changes" else "Create habit") + "</button></form></section>"
-        let dailyForm history =
-            let habit = history.Habit
-            let value = history.Days[history.Days.Length - 1].Value
-            "<section><h2>" + encode habit.Name + " · today</h2><form method=post action=\"/manage/habits/" + habit.Id + "/today\">" + token
+        let dailyForm (habit, value: Nullable<int>) =
+            "<section><h2>" + encode habit.Name + " · " + Domain.format date + "</h2><form method=post action=\"/manage/habits/" + habit.Id + "/value\">" + token
             + (if habit.Type = "boolean" then
-                select "value" "Today's value" (if not value.HasValue then "" elif value.Value > 0 then "1" else "0") [ "", "Not recorded"; "0", "No"; "1", "Yes" ]
+                select "value" "Value" (if not value.HasValue then "" elif value.Value > 0 then "1" else "0") [ "", "Not recorded"; "0", "No"; "1", "Yes" ]
                else
-                input "value" ("Today's total" + (if habit.Unit = "" then "" else " (" + encode habit.Unit + ")")) "number" (if value.HasValue then string value.Value else "") "required min=0 max=2147483647 step=1")
-            + "<input type=hidden name=date value=\"" + history.Today + "\"><button>Save today</button></form></section>"
+                input "value" ("Daily total" + (if habit.Unit = "" then "" else " (" + encode habit.Unit + ")")) "number" (if value.HasValue then string value.Value else "") "required min=0 max=2147483647 step=1")
+            + "<input type=hidden name=date value=\"" + Domain.format date + "\"><button>Save value</button></form></section>"
         document (
             "<header><h1>Habit Tracker</h1><form method=post action=/manage/logout>" + token + "<button>Sign out</button></form></header>"
             + "<p>Create a habit, then use its widget ID as the parameter in Scriptable. Changes apply to its existing history and widgets.</p>"
             + (if String.IsNullOrEmpty error then "" else "<p class=error role=alert>" + encode error + "</p>")
             + habitForm draft false
-            + (histories |> Array.map (fun history -> dailyForm history + habitForm history.Habit true) |> String.concat ""))
+            + "<section><h2>Edit daily values</h2><form method=get action=/>"
+            + input "date" "Entry date" "date" (Domain.format date) ("required max=\"" + Domain.format (Domain.today()) + "\"")
+            + "<button>Load values</button></form><p class=hint>Choose a date and load its saved values, then save a correction below. You can edit dates older than the heatmap.</p></section>"
+            + (entries |> Array.map (fun ((habit, _) as entry) -> dailyForm entry + habitForm habit true) |> String.concat ""))
 
     let map (app: WebApplication) source (authorized: string -> bool) =
         let signedIn (context: HttpContext) = authorized context.Request.Cookies["htapi"]
         let empty = { Id = ""; Name = ""; Color = "#49d17d"; Target = 1; Type = "boolean"; Unit = ""; Inverted = false }
         let html content = Results.Content(content, "text/html; charset=utf-8")
-        let show context error draft = task {
+        let show (context: HttpContext) error draft = task {
             let! habits = Storage.habits source
             let today = Domain.today()
-            let! histories = habits |> Array.map (fun habit -> Storage.history source habit today) |> Task.WhenAll
-            return html (page context histories error draft)
+            let requested = context.Request.Query["date"].ToString()
+            let date, error =
+                match DateOnly.TryParseExact(requested, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None) with
+                | true, parsed when parsed <= today -> parsed, error
+                | _ when requested = "" -> today, error
+                | _ -> today, "Choose a valid date no later than today."
+            let! entries =
+                habits
+                |> Array.map (fun habit -> task {
+                    let! value = Storage.value source habit date
+                    return habit, value
+                })
+                |> Task.WhenAll
+            return html (page context entries date error draft)
         }
         let post path requireLogin handler =
             app.MapPost(path, Func<HttpContext, Task<IResult>>(fun context -> task {
@@ -137,16 +151,15 @@ module Frontend =
         }
         post "/manage/habits" true (save false)
         post "/manage/habits/{id}" true (save true)
-        post "/manage/habits/{id}/today" true (fun context -> task {
+        post "/manage/habits/{id}/value" true (fun context -> task {
             let! form = context.Request.ReadFormAsync()
             let! found = Storage.find source (context.Request.RouteValues["id"].ToString())
             match found with
             | None -> return Results.NotFound()
             | Some habit ->
-                let today = Domain.today()
-                match Int32.TryParse(form["value"].ToString()) with
-                | true, value when Domain.validValue value && form["date"].ToString() = Domain.format today ->
-                    do! Storage.save source habit today value
-                    return Results.Redirect "/"
-                | _ -> return! show context "Enter today's value. If the day changed, reload and try again." empty
+                match DateOnly.TryParseExact(form["date"].ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None), Int32.TryParse(form["value"].ToString()) with
+                | (true, date), (true, value) when date <= Domain.today() && Domain.validValue value ->
+                    do! Storage.save source habit date value
+                    return Results.Redirect ("/?date=" + Domain.format date)
+                | _ -> return! show context "Choose a date no later than today and enter a nonnegative whole number." empty
         })

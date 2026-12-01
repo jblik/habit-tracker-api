@@ -120,7 +120,10 @@ it does not expose the frontend or its login and management routes.
 Use **Add a habit** to choose its name, color, type, target, units, and direction.
 Leave the widget ID blank to generate one from the name, or enter your own.
 The ID stays fixed after creation. Existing habits have **Save changes** forms,
-and each habit has a form to record today's total. Boolean input writes 0 or 1;
+and each habit has a form to record or correct daily totals. Under **Edit daily
+values**, choose an **Entry date** and press **Load values** to see the saved
+entries for that day. Change a value and press **Save value**; the chosen date
+stays selected. Dates older than the heatmap are supported; future dates are rejected. Boolean input writes 0 or 1;
 choose numeric input for arbitrary units such as pages, minutes, or repetitions.
 No habits are preinstalled.
 
