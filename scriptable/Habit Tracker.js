@@ -152,6 +152,9 @@ function render(data, stale) {
   title.minimumScaleFactor = 0.7;
   title.centerAlignText();
   header.addSpacer();
+  if (!accessory && habitId === "read" && data.habit.type === "count" && typeof header.setAction === "function") {
+    header.setAction("Set today's reading to 15 pages", { id: habitId + ":" + data.today + ":15" });
+  }
   content.addSpacer(accessory ? 2 : 5);
   content.addSpacer();
   const image = content.addImage(heatmap(data, accessory, small));
@@ -200,6 +203,8 @@ async function main() {
     const prefix = habitId + ":" + data.today + ":";
     if (data.habit.type === "boolean" && (action.id === prefix + "0" || action.id === prefix + "1")) {
       await save(data.today, action.id === prefix + "1" ? 1 : 0);
+    } else if (habitId === "read" && data.habit.type === "count" && action.id === prefix + "15") {
+      await save(data.today, 15);
     }
   } else if (editing) {
     const { data } = await history(false);
