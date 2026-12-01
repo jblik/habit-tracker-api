@@ -127,12 +127,23 @@ function render(data, stale) {
   const recorded = data.days[data.days.length - 1].value != null;
   const value = !recorded ? "Not recorded" : (data.habit.type === "boolean" ? (currentValue(data) ? "Yes" : "No") : currentValue(data) + (data.habit.unit ? " " + data.habit.unit : ""));
   widget.backgroundColor = Color.black();
-  widget.setPadding(accessory ? 0 : 10, accessory ? 0 : 10, accessory ? 0 : 10, accessory ? 0 : 10);
+  widget.setPadding(0, 0, 0, 0);
+  const content = accessory ? widget : widget.addStack();
+  if (!accessory) {
+    content.layoutVertically();
+    content.centerAlignContent();
+  }
+  content.setPadding(accessory ? 0 : 10, accessory ? 0 : 10, accessory ? 0 : 10, accessory ? 0 : 10);
+  const inline = !accessory && data.habit.type === "boolean" && typeof content.setAction === "function";
   const launch = URLScheme.forRunningScript();
-  widget.url = launch + (launch.includes("?") ? "&" : "?") + "habit=" + encodeURIComponent(habitId) + "&action=edit&size=" + encodeURIComponent(widgetFamily);
+  if (inline) {
+    content.setAction("Toggle today's " + data.habit.name, { id: habitId + ":" + data.today + ":" + (currentValue(data) > 0 ? 0 : 1) });
+  } else {
+    widget.url = launch + (launch.includes("?") ? "&" : "?") + "habit=" + encodeURIComponent(habitId) + "&action=edit&size=" + encodeURIComponent(widgetFamily);
+  }
   widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
 
-  const header = widget.addStack();
+  const header = content.addStack();
   header.addSpacer();
   const title = header.addText(data.habit.name + " · " + value + (stale ? " · Offline" : ""));
   title.font = Font.semiboldSystemFont(accessory ? 10 : 11);
@@ -141,16 +152,13 @@ function render(data, stale) {
   title.minimumScaleFactor = 0.7;
   title.centerAlignText();
   header.addSpacer();
-  if (!accessory && !stale && data.habit.type === "boolean" && typeof header.setAction === "function") {
-    header.setAction("Toggle today's " + data.habit.name, { id: habitId + ":" + data.today + ":" + (currentValue(data) > 0 ? 0 : 1) });
-  }
-  widget.addSpacer(accessory ? 2 : 5);
-  widget.addSpacer();
-  const image = widget.addImage(heatmap(data, accessory, small));
+  content.addSpacer(accessory ? 2 : 5);
+  content.addSpacer();
+  const image = content.addImage(heatmap(data, accessory, small));
   image.resizable = true;
   image.applyFittingContentMode();
   image.centerAlignImage();
-  widget.addSpacer();
+  content.addSpacer();
 
   return widget;
 }
