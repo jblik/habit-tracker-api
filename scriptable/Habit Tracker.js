@@ -114,7 +114,8 @@ function heatmap(data, accessory, small) {
     const strength = day.value == null ? 0 : (data.habit.inverted ? 1 - progress : progress);
     let color;
     if (accessory) {
-      color = new Color("#ffffff", strength > 0 ? 0.25 + 0.75 * strength : 0.12);
+      const gray = Math.round(40 + 215 * strength).toString(16).padStart(2, "0");
+      color = new Color("#" + gray.repeat(3));
     } else {
       const components = rgb.map(channel => Math.round(28 + (channel - 28) * strength));
       color = new Color("#" + components.map(value => value.toString(16).padStart(2, "0")).join(""));
@@ -141,7 +142,7 @@ function render(data, stale) {
   const content = widget.addStack();
   content.layoutVertically();
   content.centerAlignContent();
-  const padding = accessory ? (circular ? 10 : 0) : 10;
+  const padding = accessory ? 0 : 10;
   content.setPadding(padding, padding, padding, padding);
   const inline = (accessory || data.habit.type === "boolean") && typeof content.setAction === "function";
   const launch = URLScheme.forRunningScript();
@@ -174,6 +175,15 @@ function render(data, stale) {
   const grid = content.addStack();
   grid.addSpacer();
   const image = grid.addImage(heatmap(data, accessory, small));
+  if (accessory) {
+    const screen = Device.screenSize();
+    const width = Math.min(screen.width, screen.height);
+    const height = width >= 414 ? 76 : (width >= 375 ? 72 : 68);
+    const rectangularWidth = width >= 428 ? 172 : (width >= 390 ? 160 : (width >= 375 ? 157 : 153));
+    const size = new Size(circular ? height : rectangularWidth, circular || width !== 414 ? height : 72);
+    content.size = size;
+    image.imageSize = new Size(size.width - 4, size.height - 4);
+  }
   image.resizable = true;
   image.applyFittingContentMode();
   grid.addSpacer();
