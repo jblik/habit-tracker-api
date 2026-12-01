@@ -118,7 +118,7 @@ it does not expose the frontend or its login and management routes.
 Use **Add a habit** to choose its name, color, type, target, units, and direction.
 Leave the widget ID blank to generate one from the name, or enter your own.
 The ID stays fixed after creation. Existing habits have **Save changes** forms,
-and each habit has a form to record today's total. Boolean values are 0 or 1;
+and each habit has a form to record today's total. Boolean input writes 0 or 1;
 choose numeric input for arbitrary units such as pages, minutes, or repetitions.
 No habits are preinstalled.
 
@@ -161,7 +161,7 @@ unset htapi_token
    **Habit Tracker**, **When Interacting** to **Run Script**, and **Parameter** to
    `workout` (the API habit ID).
 7. Repeat for two more medium widgets, using `stretch` and `read` as their parameters.
-8. For workout and stretching, use **Complete today** to update in place if your
+8. For workout and stretching, use **Yes today** to update in place if your
    Scriptable version supports interactive toggles. Tapping the heatmap opens a
    Scriptable confirmation instead; this also works on versions without toggles.
 9. Tap the reading heatmap to open Scriptable's number-entry popup. Enter the
@@ -194,11 +194,12 @@ All `/api` endpoints require the bearer token. JSON uses camelCase.
 
 Habit settings use the same body as the creation examples. IDs are immutable.
 Settings include `type` (`boolean` or `count`), `unit` (possibly empty), and
-`inverted` (true for bad habits). There is no `binary` flag. Boolean habits use
-`target:1` and values of 0 or 1; numeric habits accept nonnegative integers.
-Changing a numeric habit to boolean requires that saved values are all 0 or 1.
-Updates preserve all daily values. Evolve's V2 migration converts existing binary
-settings into types, with empty units and `inverted:false`; edit units in the frontend.
+`inverted` (true for bad habits). All values are nonnegative integers; there is no binary field or
+type-specific storage constraint. Type only selects a boolean or numeric input
+control. The boolean control writes 0 or 1; target 1 is a useful choice for it,
+but is not enforced. Changing type preserves history, even values above 1.
+Target and inverted alone determine heatmap intensity. The initial Evolve
+migration creates this schema directly.
 Future dates are rejected; older dates remain editable. Repeated daily writes
 replace the value rather than adding to it.
 

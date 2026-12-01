@@ -65,8 +65,8 @@ async function edit(data) {
   const alert = new Alert();
   alert.title = data.habit.name + " · " + data.today;
   if ((data.habit.type === "boolean")) {
-    alert.message = "Today is " + (currentValue(data) ? "complete." : "incomplete.");
-    alert.addAction(currentValue(data) ? "Mark incomplete" : "Mark complete");
+    alert.message = "Today's value is " + (currentValue(data) ? "Yes." : "No.");
+    alert.addAction(currentValue(data) ? "Set to No" : "Set to Yes");
     alert.addCancelAction("Cancel");
     if (await alert.presentAlert() !== -1) await save(data.today, currentValue(data) ? 0 : 1);
   } else {
@@ -123,7 +123,7 @@ function render(data, stale) {
   widget.url = URLScheme.forRunningScript() + "&habit=" + habitId + "&action=edit";
   widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
 
-  const title = widget.addText(data.habit.name + " · " + ((data.habit.type === "boolean") ? (currentValue(data) ? "Done" : "Not yet") : currentValue(data) + (data.habit.unit ? " " + data.habit.unit : "")));
+  const title = widget.addText(data.habit.name + " · " + ((data.habit.type === "boolean") ? (currentValue(data) ? "Yes" : "No") : currentValue(data) + (data.habit.unit ? " " + data.habit.unit : "")));
   title.font = Font.semiboldSystemFont(accessory ? 11 : 14);
   title.textColor = Color.white();
   title.lineLimit = 1;
@@ -134,7 +134,7 @@ function render(data, stale) {
   widget.addSpacer(accessory ? 2 : 8);
 
   if (!accessory && (data.habit.type === "boolean") && typeof widget.addToggle === "function" && !stale) {
-    widget.addToggle("Complete today", currentValue(data) === 1, { id: habitId + ":" + data.today });
+    widget.addToggle("Yes today", currentValue(data) > 0, { id: habitId + ":" + data.today });
   } else {
     const caption = widget.addText(stale ? "Offline · saved data" : ((data.habit.type === "boolean") ? "Tap to update" : "Tap to enter today's total"));
     caption.font = Font.systemFont(accessory ? 9 : 10);

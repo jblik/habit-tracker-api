@@ -40,7 +40,7 @@ module Frontend =
         + input "unit" "Unit" "text" habit.Unit "placeholder=\"pages, minutes, repetitions…\" maxlength=80"
         + "</div>"
         + select "inverted" "Good or bad habit?" (if habit.Inverted then "true" else "false") [ "false", "Good: more means more color"; "true", "Bad: more means less color" ]
-        + "<p class=hint>Boolean habits use target 1. For numbers, target sets the full scale. Bad habits fade to gray at that value. Missing days stay gray.</p>"
+        + "<p class=hint>Type selects the input control. Target sets the full scale. Bad habits fade to gray at that value. Missing days stay gray.</p>"
 
     let private login context error =
         document (
@@ -126,15 +126,10 @@ module Frontend =
             let target = match Int32.TryParse(value "target") with true, n -> n | _ -> 0
             let habit = { Id = id; Name = value "name"; Color = value "color"; Target = target; Type = value "type"; Unit = value "unit"; Inverted = value "inverted" = "true" }
             if not (Domain.validHabit habit) then
-                return! show context "Check the settings: use a valid widget ID and a positive target (1 for boolean habits)." (if editing then empty else habit)
+                return! show context "Check the settings: use a valid widget ID and a positive target." (if editing then empty else habit)
             elif editing then
-                let! existing = Storage.find source id
-                match existing with
-                | None -> return Results.NotFound()
-                | Some _ ->
-                    let! updated = Storage.update source habit
-                    if updated then return Results.Redirect "/"
-                    else return! show context "Saved values above 1 prevent changing this habit to boolean." empty
+                let! updated = Storage.update source habit
+                return if updated then Results.Redirect "/" else Results.NotFound()
             else
                 let! created = Storage.create source habit
                 if created then return Results.Redirect "/"
@@ -150,7 +145,7 @@ module Frontend =
             | Some habit ->
                 let today = Domain.today()
                 match Int32.TryParse(form["value"].ToString()) with
-                | true, value when Domain.validValue habit value && form["date"].ToString() = Domain.format today ->
+                | true, value when Domain.validValue value && form["date"].ToString() = Domain.format today ->
                     do! Storage.save source habit today value
                     return Results.Redirect "/"
                 | _ -> return! show context "Enter today's value. If the day changed, reload and try again." empty

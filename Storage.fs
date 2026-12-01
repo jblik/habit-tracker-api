@@ -60,9 +60,7 @@ module Storage =
     let update (source: NpgsqlDataSource) habit = task {
         use command = source.CreateCommand("""
             UPDATE habits SET name = $2, color = $3, target = $4, type = $5, unit = $6, inverted = $7
-            WHERE id = $1 AND ($5 <> 'boolean' OR NOT EXISTS (
-                SELECT 1 FROM daily_values WHERE habit = $1 AND value > 1
-            ))
+            WHERE id = $1
             """)
         parameters command habit
         let! affected = command.ExecuteNonQueryAsync()

@@ -60,7 +60,7 @@ app.MapGet("/api/habits", Func<Task<IResult>>(fun () -> task {
 
 app.MapPost("/api/habits", Func<Habit, Task<IResult>>(fun habit -> task {
     if not (Domain.validHabit habit) then
-        return Results.BadRequest {| error = "Supply an id (lowercase letters, digits, hyphens), name, #RRGGBB color, positive target, type (boolean or count), unit, and inverted flag. Boolean habits require target 1." |}
+        return Results.BadRequest {| error = "Supply an id (lowercase letters, digits, hyphens), name, #RRGGBB color, positive target, type (boolean or count), unit, and inverted flag." |}
     else
         let! created = Storage.create source habit
         return if created then Results.Created($"/api/habits/{habit.Id}/history", habit) else Results.Conflict {| error = "Habit ID already exists." |}
@@ -70,12 +70,8 @@ app.MapPut("/api/habits/{id}", Func<string, Habit, Task<IResult>>(fun id habit -
     if id <> habit.Id || not (Domain.validHabit habit) then
         return Results.BadRequest {| error = "Supply valid habit settings with an id matching the URL." |}
     else
-        let! existing = Storage.find source id
-        match existing with
-        | None -> return Results.NotFound()
-        | Some _ ->
-            let! updated = Storage.update source habit
-            return if updated then Results.Ok habit else Results.Conflict {| error = "Existing daily values greater than one prevent changing this habit to boolean." |}
+        let! updated = Storage.update source habit
+        return if updated then Results.Ok habit else Results.NotFound()
 })) |> ignore
 
 app.MapGet("/api/habits/{id}/history", Func<string, Task<IResult>>(fun id -> task {
@@ -93,10 +89,10 @@ app.MapPut("/api/habits/{id}/days/{date}", Func<string, string, Update, Task<IRe
     | None -> return Results.NotFound()
     | Some habit ->
         match DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None) with
-        | true, parsed when parsed <= Domain.today() && update.Value.HasValue && Domain.validValue habit update.Value.Value ->
+        | true, parsed when parsed <= Domain.today() && update.Value.HasValue && Domain.validValue update.Value.Value ->
             do! Storage.save source habit parsed update.Value.Value
             return Results.NoContent()
-        | _ -> return Results.BadRequest {| error = "Use a non-future yyyy-MM-dd date and a nonnegative integer value (0 or 1 for boolean habits)." |}
+        | _ -> return Results.BadRequest {| error = "Use a non-future yyyy-MM-dd date and a nonnegative integer value." |}
 })) |> ignore
 
 Frontend.map app source authorized

@@ -31,7 +31,7 @@ module Domain =
 
     let format (date: DateOnly) = date.ToString "yyyy-MM-dd"
 
-    let validValue habit value = value >= 0 && (habit.Type <> "boolean" || value <= 1)
+    let validValue value = value >= 0
 
     let validHabit habit =
         not (isNull habit.Id)
@@ -42,4 +42,3 @@ module Domain =
         && List.contains habit.Type [ "boolean"; "count" ]
         && not (isNull habit.Unit)
         && habit.Target > 0
-        && (habit.Type <> "boolean" || habit.Target = 1)

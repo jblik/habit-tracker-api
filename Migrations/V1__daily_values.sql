@@ -3,8 +3,9 @@ CREATE TABLE habits (
     name text NOT NULL CHECK (length(trim(name)) > 0),
     color text NOT NULL CHECK (color ~ '^#[0-9a-fA-F]{6}$'),
     target integer NOT NULL CHECK (target > 0),
-    binary boolean NOT NULL,
-    CHECK (NOT binary OR target = 1)
+    type text NOT NULL CHECK (type IN ('boolean', 'count')),
+    unit text NOT NULL,
+    inverted boolean NOT NULL
 );
 
 CREATE TABLE daily_values (
