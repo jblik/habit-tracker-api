@@ -169,11 +169,13 @@ unset htapi_token
 7. Repeat for two more widgets, using each habit's ID (`stretch` and `read`
    if you used those names with automatically generated IDs).
    Both sizes use the same script; it detects the size automatically. Small widgets
-   show the latest 84 days in seven rows and up to 13 week columns; medium widgets
-   show the latest 372 days.
-8. For workout and stretching, use **Yes today** to update in place if your
-   Scriptable version supports interactive toggles. Tapping the heatmap opens a
-   Scriptable Yes/No chooser instead; this also works on versions without toggles.
+   show 8 week columns; medium widgets show 18 week columns. Both have seven
+   rows, a compact name/current-value header, and no buttons or hint text. The
+   leftmost week always starts on Monday with all seven days; the current week
+   on the right ends at today. The shorter display does not remove older history.
+8. Tap the workout or stretching widget to switch today's value: No or an
+   unrecorded day becomes Yes; Yes becomes No. Scriptable opens, saves the value,
+   and shows an updated preview with the new header value. There is no toggle button.
 9. Tap the reading heatmap to open Scriptable's number-entry popup. Enter the
    **total pages read today**, then save. Entering 20 twice still means 20 pages.
 
@@ -192,13 +194,15 @@ For a Lock Screen widget, hold the Lock Screen, choose **Customize → Lock Scre
 tap the widget area, and add Scriptable's rectangular widget. Tap its configuration
 to select **Habit Tracker** and a habit ID. iOS controls the widget's tint and
 background; it cannot preserve the Home Screen's full colors and black background.
-The year grid is very small at this size. Tapping opens the same editing flow and
+The year grid starts at the first complete Monday and is very small at this size.
+Tapping opens the same editing flow and
 may require unlocking the phone.
 
 Widgets request a refresh every 30 minutes; iOS decides when to actually run them.
-Interactive controls request a redraw after saving. Edits made in Scriptable may
-take until the next widget refresh to appear on the Home Screen. Cached history
-can be shown offline, with an **Offline · saved data** label; updates require connectivity.
+Edits made in Scriptable may take until the next widget refresh to appear on the
+Home Screen, even though the updated preview is shown immediately after saving.
+Cached history can be shown offline, with **Offline** in the header; updates
+require connectivity.
 Input popups run inside Scriptable, not inside the widget itself.
 
 ## API
@@ -225,8 +229,8 @@ Future dates are rejected; older dates remain editable. Repeated daily writes
 replace the value rather than adding to it.
 
 History includes `habit`, `today`, `start`, and `days:[{"date":"2026-12-01","value":null}]`.
-The latest 372 days are shown Monday-first in a 54-column, seven-row grid; unused
-cells are blank. Dates are calculated on the server in `Europe/Zurich`, regardless
+The API returns the latest 372 days. Home Screen widgets show a Monday-first
+window of 8 or 18 weeks, with seven rows; future dates in the current week are blank. Dates are calculated on the server in `Europe/Zurich`, regardless
 of the phone's timezone. Missing days have `null` values and appear dark gray. Recorded zero-value days
 are gray for good habits and fully colored for bad habits; no past history is invented. Values are kept indefinitely in
 PostgreSQL, including days outside the visible window. Daily totals remain unchanged
