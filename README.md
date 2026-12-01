@@ -1,7 +1,7 @@
 # Habit Tracker API
 
-F# / .NET 11 API, PostgreSQL archive, Evolve migrations, and Scriptable heatmap widgets.
-Habits are created and configured exclusively through the authenticated API. The database starts empty.
+F# / .NET 11 API and management frontend, PostgreSQL archive, Evolve migrations, and Scriptable heatmap widgets.
+Habits are created and configured through the authenticated frontend or API. The database starts empty.
 Screen Time, Apple Reminders, Home Assistant, and Immich are not used.
 
 ## Build
@@ -104,29 +104,45 @@ sudo cat /var/lib/habit-tracker-api/api-token
 ```
 
 Keep this value for Scriptable setup. API requests require `Authorization: Bearer <token>`.
-`/health` and `/widget.js` are public and contain no private habit data.
+`/health`, `/widget.js`, and the sign-in page are unauthenticated and contain no private habit data.
 The token lives outside the Nix store and repository. Back it up separately from the database.
 
-### 4. Create your three habits through the API
+### 4. Create and edit habits
 
-Run on the server. These are example colors and a reading target of 20 pages; change
-the JSON before sending if you prefer different settings. `target` controls full brightness.
+Connect the iPhone or computer to Tailscale and open
+`https://habits.internal.steenblik.ch`. Sign in with the API token above.
+This frontend is restricted to VPN addresses (including direct LAN access being denied).
+The public hostname only exposes the API, health check, and Scriptable download;
+it does not expose the frontend or its login and management routes.
+
+Use **Add a habit** to choose its name, color, type, target, units, and direction.
+Leave the widget ID blank to generate one from the name, or enter your own.
+The ID stays fixed after creation. Existing habits have **Save changes** forms,
+and each habit has a form to record today's total. Boolean values are 0 or 1;
+choose numeric input for arbitrary units such as pages, minutes, or repetitions.
+No habits are preinstalled.
+
+For example, create Work out and Stretch as boolean habits with target 1, and
+Read as a numeric habit with unit `pages` and target 20. Choose **Good** for all
+three. A future Screen Time habit can use numeric input, unit `minutes`, target
+120, and **Bad**. Screen Time collection is still not implemented.
+
+Good habits get brighter as the value approaches the target. Bad habits start
+fully colored at a recorded zero and fade to gray at the target or above.
+Missing days stay gray in both directions. The target is a full-scale value,
+not an automatic daily entry or an alert threshold.
+
+Scriptable still uses the public `https://habits.steenblik.ch` API address.
+Its token-authenticated API updates remain available without the VPN so widget
+interactions work while away; the VPN restriction applies to the management frontend.
+
+You can also create a habit through the API:
 
 ```sh
 htapi_token=$(sudo cat /var/lib/habit-tracker-api/api-token)
-
 curl --fail-with-body --silent --show-error https://habits.steenblik.ch/api/habits \
   -H "Authorization: Bearer $htapi_token" -H 'Content-Type: application/json' \
-  --data '{"id":"workout","name":"Work out","color":"#49d17d","target":1,"binary":true}'
-
-curl --fail-with-body --silent --show-error https://habits.steenblik.ch/api/habits \
-  -H "Authorization: Bearer $htapi_token" -H 'Content-Type: application/json' \
-  --data '{"id":"stretch","name":"Stretch","color":"#b18aff","target":1,"binary":true}'
-
-curl --fail-with-body --silent --show-error https://habits.steenblik.ch/api/habits \
-  -H "Authorization: Bearer $htapi_token" -H 'Content-Type: application/json' \
-  --data '{"id":"read","name":"Read","color":"#4bb8f5","target":20,"binary":false}'
-
+  --data '{"id":"read","name":"Read","color":"#4bb8f5","target":20,"type":"count","unit":"pages","inverted":false}'
 unset htapi_token
 ```
 
@@ -177,17 +193,20 @@ All `/api` endpoints require the bearer token. JSON uses camelCase.
 | PUT | `/api/habits/{id}/days/{yyyy-MM-dd}` | Save `{"value":23}` for a calendar day |
 
 Habit settings use the same body as the creation examples. IDs are immutable.
-Binary habits use `target:1` and daily values of 0 or 1. Count habits accept
-nonnegative integers. A count habit with saved values above one cannot be changed
-to binary until those values are corrected through the daily-value API.
+Settings include `type` (`boolean` or `count`), `unit` (possibly empty), and
+`inverted` (true for bad habits). There is no `binary` flag. Boolean habits use
+`target:1` and values of 0 or 1; numeric habits accept nonnegative integers.
+Changing a numeric habit to boolean requires that saved values are all 0 or 1.
+Updates preserve all daily values. Evolve's V2 migration converts existing binary
+settings into types, with empty units and `inverted:false`; edit units in the frontend.
 Future dates are rejected; older dates remain editable. Repeated daily writes
 replace the value rather than adding to it.
 
 History includes `habit`, `today`, `start`, and `days:[{"date":"2026-12-01","value":null}]`.
 The latest 372 days are shown Monday-first in a 54-column, seven-row grid; unused
 cells are blank. Dates are calculated on the server in `Europe/Zurich`, regardless
-of the phone's timezone. Missing days have `null` values and appear dark gray, as
-do zero-value days; no past history is invented. Values are kept indefinitely in
+of the phone's timezone. Missing days have `null` values and appear dark gray. Recorded zero-value days
+are gray for good habits and fully colored for bad habits; no past history is invented. Values are kept indefinitely in
 PostgreSQL, including days outside the visible window. Daily totals remain unchanged
 when the calendar rolls over; the next day starts with no entry.
 
