@@ -166,10 +166,12 @@ function render(data, stale) {
   }
   content.addSpacer(accessory ? 2 : 5);
   content.addSpacer();
-  const image = content.addImage(heatmap(data, accessory, small));
+  const grid = content.addStack();
+  grid.addSpacer();
+  const image = grid.addImage(heatmap(data, accessory, small));
   image.resizable = true;
   image.applyFittingContentMode();
-  image.centerAlignImage();
+  grid.addSpacer();
   content.addSpacer();
 
   return widget;
