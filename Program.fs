@@ -7,6 +7,7 @@ open System.Threading.Tasks
 open HabitTracker
 open Microsoft.AspNetCore.Antiforgery
 open Microsoft.AspNetCore.Builder
+open Microsoft.AspNetCore.DataProtection
 open Microsoft.AspNetCore.Http
 open Microsoft.AspNetCore.HttpOverrides
 open Microsoft.Extensions.Configuration
@@ -27,6 +28,8 @@ let connectionString = builder.Configuration.GetConnectionString "HabitTracker"
 if String.IsNullOrWhiteSpace connectionString then failwith "ConnectionStrings__HabitTracker is required."
 Storage.migrate connectionString
 builder.Services.AddSingleton<Npgsql.NpgsqlDataSource>(Npgsql.NpgsqlDataSource.Create connectionString) |> ignore
+builder.Services.AddDataProtection().PersistKeysToFileSystem(
+    DirectoryInfo(Path.Combine(Path.GetDirectoryName(Path.GetFullPath tokenPath), "keys"))) |> ignore
 builder.Services.AddAntiforgery(fun options ->
     options.Cookie.SecurePolicy <- CookieSecurePolicy.Always
     options.Cookie.SameSite <- SameSiteMode.Strict) |> ignore

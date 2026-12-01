@@ -105,7 +105,9 @@ sudo cat /var/lib/habit-tracker-api/api-token
 
 Keep this value for Scriptable setup. API requests require `Authorization: Bearer <token>`.
 `/health`, `/widget.js`, and the sign-in page are unauthenticated and contain no private habit data.
-The token lives outside the Nix store and repository. Back it up separately from the database.
+The token lives outside the Nix store and repository. Back up the service's
+`/var/lib/habit-tracker-api` directory separately from the database. It also
+contains the frontend's form-security keys; systemd restricts this directory to `htapi`.
 
 ### 4. Create and edit habits
 
